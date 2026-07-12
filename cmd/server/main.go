@@ -1,22 +1,19 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 
+	"github.com/jobqueue/internals/db"
 	"github.com/jobqueue/internals/routes"
 )
 
 
 func main(){
-	
-	routes.RegisterRoutes()
+	db.ConnectDB()
+	router := routes.RegisterRoutes()
 
-	fmt.Println("server is running on port 8080")
+	log.Println("Server running on :8080")
 
-	err:=http.ListenAndServe(":8080",nil)
-
-	if err!=nil {
-        fmt.Println(err,"error")
-	}
+	log.Fatal(http.ListenAndServe(":8080", router))
 }
