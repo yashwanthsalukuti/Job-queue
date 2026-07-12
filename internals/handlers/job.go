@@ -6,6 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jobqueue/internals/models"
+	"github.com/jobqueue/internals/repository"
 )
 
 type JobRequest struct {
@@ -82,51 +84,41 @@ func CreateJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	jobID := uuid.New().String()
 
-	job := Job{
-		ID:      jobID,
-		Type:    req.Type,
+	job := models.Job{
+		ID: uuid.New().String(),
+		Type: req.Type,
 		Payload: req.Payload,
-		Status:  "pending",
+		Status: "pending",
 	}
 
 
-	jobs[jobID] = job
-
-	
-	response := JobResponse{
-		Message: "Job created successfully",
-		ID:      jobID,
+	err := repository.CreateJob(job)
+	if err != nil {
+		http.Error(w, "Unable to save job", http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 
-	json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(job)
 }
 
 func GetJobByUid(w http.ResponseWriter, r *http.Request){
 	uid:=chi.URLParam(r,"uid")
 
-	job,exist:=jobs[uid]
-
-	if !exist{
-       http.Error(w,"No Job Found",http.StatusNotFound)
-	   return
+	job, err := repository.GetJobByID(uid)
+	if err != nil {
+		http.Error(w, "Job not found", http.StatusNotFound)
+		return
 	}
 
-	response:=Job{
-		job.ID,
-		job.Type,
-		job.Payload,
-		job.Status,
-	}
 
 		w.Header().Set("Content-Type","application/json")
 	w.WriteHeader(http.StatusOK)
 
-	json.NewEncoder(w).Encode(response)
+	json.NewEncoder(w).Encode(job)
 
 
 }
